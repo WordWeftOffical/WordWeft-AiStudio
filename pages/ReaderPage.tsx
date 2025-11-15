@@ -1,114 +1,80 @@
 
-import React, { useState, useEffect, useRef } from 'react';
-import type { Book, NavigateTo } from '../types';
-import { ChevronLeftIcon, ChevronRightIcon, SunIcon, MoonIcon, Bars3Icon, BookmarkIcon, PaintBrushIcon } from '../components/icons/Icons';
+import React, { useState, useContext, useEffect } from 'react';
+import { useParams } from 'react-router-dom';
+import { ThemeContext } from '../App';
+import { MOCK_BOOKS } from '../constants';
+import { SunIcon, MoonIcon, BookmarkIcon } from '../components/Icons';
 
-type Theme = 'light' | 'dark' | 'sepia';
-
-export const ReaderPage: React.FC<{ navigateTo: NavigateTo; book: Book; chapterIndex: number }> = ({ navigateTo, book, chapterIndex }) => {
-  const [currentChapterIndex, setCurrentChapterIndex] = useState(chapterIndex);
+const ReaderPage: React.FC = () => {
+  const { id } = useParams();
+  const themeContext = useContext(ThemeContext);
   const [fontSize, setFontSize] = useState(18);
-  const [theme, setTheme] = useState<Theme>('light');
-  const [isToolbarVisible, setIsToolbarVisible] = useState(true);
-  const lastScrollY = useRef(0);
-  
-  const chapter = book.chapters[currentChapterIndex];
-  
-  const themeClasses: Record<Theme, string> = {
-    light: 'bg-background text-text-body',
-    dark: 'bg-gray-900 text-gray-300',
-    sepia: 'bg-[#FBF0D9] text-[#5B4636]',
+  const book = MOCK_BOOKS.find(b => b.id === id);
+
+  const handleFontSizeChange = (increment: number) => {
+    setFontSize(prev => Math.max(12, Math.min(32, prev + increment)));
   };
 
   useEffect(() => {
-    const handleScroll = () => {
-      if (window.scrollY > lastScrollY.current && window.scrollY > 100) {
-        setIsToolbarVisible(false); // scrolling down
-      } else {
-        setIsToolbarVisible(true); // scrolling up
-      }
-      lastScrollY.current = window.scrollY;
-    };
+    // Hide main nav on reader page for immersion
+    const header = document.querySelector('header');
+    const bottomNav = document.querySelector('nav:last-of-type');
+    if (header) header.style.display = 'none';
+    if (bottomNav) (bottomNav as HTMLElement).style.display = 'none';
 
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
+    return () => {
+        if (header) header.style.display = '';
+        if (bottomNav) (bottomNav as HTMLElement).style.display = '';
+    }
   }, []);
 
-  const goToChapter = (index: number) => {
-    if (index >= 0 && index < book.chapters.length) {
-      setCurrentChapterIndex(index);
-      window.scrollTo(0, 0);
-    }
-  };
 
+  if (!book) return <div>Loading book...</div>;
+
+  const content = book.chapters.length > 0 ? book.chapters[0].content : "This book has no content yet.";
+  
   return (
-    <div className={`transition-colors duration-300 ${themeClasses[theme]}`}>
-      {/* Floating Header */}
-      <header className={`fixed top-0 left-0 right-0 z-20 transition-all duration-300 ${isToolbarVisible ? 'translate-y-0 opacity-100' : '-translate-y-full opacity-0'} ${theme === 'dark' ? 'bg-gray-800/80 border-gray-700' : 'bg-background/80 border-gray-200'} backdrop-blur-md border-b`}>
-        <div className="max-w-4xl mx-auto px-4 h-16 flex items-center justify-between">
-            <button onClick={() => navigateTo({ name: 'book-details', book })} className="flex items-center gap-2 text-sm font-sans font-medium hover:text-accent">
-                <ChevronLeftIcon className="w-5 h-5"/>
-                <span>{book.title}</span>
-            </button>
-             <div className="text-center">
-                 <h2 className="font-sans font-semibold truncate">{chapter.title}</h2>
+    <div className="fixed inset-0 bg-background text-text-primary transition-colors duration-300">
+        {/* Top Progress Bar */}
+        <div className="fixed top-0 left-0 right-0 h-1 bg-divider">
+            <div className="h-full bg-primary-accent" style={{ width: '15%' }}></div>
+        </div>
+
+        {/* Content */}
+        <div className="font-body max-w-3xl mx-auto px-m py-24 overflow-y-auto h-full" style={{ fontSize: `${fontSize}px`, lineHeight: 1.7 }}>
+            <h1 className="font-display text-4xl font-bold mb-xl">{book.title}</h1>
+            <h2 className="font-display text-2xl font-semibold mb-xl">{book.chapters[0]?.title}</h2>
+            
+            <p className="mb-l">{content}</p>
+            <p className="mb-l">Lorem ipsum dolor sit amet, consectetur adipiscing elit. Sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum.</p>
+            <p>Curabitur pretium tincidunt lacus. Nulla gravida orci a odio. Nullam varius, turpis et commodo pharetra, est eros bibendum elit, nec luctus magna felis sollicitudin mauris. Integer in mauris eu nibh euismod gravida. Duis ac tellus et risus vulputate vehicula. Donec lobortis risus a elit. Etiam tempor. Ut ullamcorper, ligula eu tempor congue, eros est euismod turpis, id tincidunt sapien risus a quam. Maecenas fermentum consequat mi. Donec fermentum. Pellentesque malesuada nulla a mi. Duis sapien sem, aliquet nec, commodo eget, consequat quis, neque. Aliquam faucibus, elit ut dictum aliquet, felis nisl adipiscing sapien, sed malesuada diam lacus eget erat. Cras mollis scelerisque nunc. Nullam arcu. Aliquam consequat.</p>
+        </div>
+
+        {/* Floating Toolbar */}
+        <div className="fixed top-l right-l z-50 flex flex-col gap-s">
+            <div className="p-2 bg-surface rounded-lg shadow-light border border-divider flex flex-col gap-1">
+                <button onClick={() => handleFontSizeChange(2)} className="w-10 h-10 flex items-center justify-center text-text-secondary hover:bg-black/5 rounded-md">A+</button>
+                <button onClick={() => handleFontSizeChange(-2)} className="w-10 h-10 flex items-center justify-center text-text-secondary hover:bg-black/5 rounded-md">A-</button>
+            </div>
+            <div className="p-2 bg-surface rounded-lg shadow-light border border-divider flex flex-col gap-1">
+                <button onClick={() => themeContext?.setTheme('light')} className={`w-10 h-10 flex items-center justify-center rounded-md ${themeContext?.theme === 'light' ? 'bg-primary-accent text-white' : 'text-text-secondary hover:bg-black/5'}`}>
+                    <SunIcon className="w-5 h-5" />
+                </button>
+                <button onClick={() => themeContext?.setTheme('dark')} className={`w-10 h-10 flex items-center justify-center rounded-md ${themeContext?.theme === 'dark' ? 'bg-primary-accent text-white' : 'text-text-secondary hover:bg-black/5'}`}>
+                    <MoonIcon className="w-5 h-5" />
+                </button>
+                 <button onClick={() => themeContext?.setTheme('sepia')} className={`w-10 h-10 flex items-center justify-center rounded-md ${themeContext?.theme === 'sepia' ? 'bg-primary-accent text-white' : 'text-text-secondary hover:bg-black/5'}`}>
+                    <div className="w-5 h-5 rounded-full bg-[#FBF5EB] border border-divider"></div>
+                </button>
+            </div>
+             <div className="p-2 bg-surface rounded-lg shadow-light border border-divider flex flex-col gap-1">
+                <button className="w-10 h-10 flex items-center justify-center text-text-secondary hover:bg-black/5 rounded-md">
+                    <BookmarkIcon className="w-5 h-5" />
+                </button>
              </div>
-            <div className="flex items-center gap-4">
-                 <button><BookmarkIcon className="w-5 h-5"/></button>
-                 <button><Bars3Icon className="w-5 h-5"/></button>
-            </div>
         </div>
-      </header>
-
-      {/* Main Reading Content */}
-      <main className="max-w-prose mx-auto px-4 pt-24 pb-32">
-        <h1 className="text-4xl font-serif font-bold mb-8 leading-snug">{chapter.title}</h1>
-        <div 
-          className="prose prose-lg lg:prose-xl"
-          style={{ fontSize: `${fontSize}px`, lineHeight: 1.7 }}
-        >
-          <p>
-            The air in the Grand Archives of Aerthos was thick with the scent of aged parchment and forgotten magic. Elara traced a finger over the spine of a leather-bound tome, dust motes dancing in the slivers of light that pierced the high, vaulted windows. Each book here held a story, a life, a world unto itself. But she wasn't here for just any story. She was searching for a beginning—her own.
-          </p>
-          <p>
-            Her earliest memory was of waking in this very library, a book of constellations clutched in her small hands and a name whispered on her lips: Lyra. It was the only clue to her past, a single star in a sky of unknowns. The archivists had raised her, feeding her knowledge as they would a fledgling bird, but none could tell her where she came from.
-          </p>
-          <blockquote>
-            "A book is a dream you hold in your hand." - Neil Gaiman
-          </blockquote>
-          <p>
-            Following the cryptic map she'd found tucked within a rare celestial atlas, Kaelen found himself before the ancient Sundial of Omens. Its gnomon, a shard of obsidian, stretched towards the heavens like a skeletal finger, casting a long, sharp shadow across the arcane markings etched into the stone base. The map claimed that at the precise moment of the twin moons' eclipse, the sundial would reveal a hidden path.
-          </p>
-          <p>
-            He checked the sky. The two moons, one silver and one sapphire, were beginning to converge. A palpable energy hummed in the air, making the hairs on his arms stand on end. He was a rogue, a skeptic by trade, but the magic of this place was undeniable. This wasn't just some treasure hunt; it was a rendezvous with destiny.
-          </p>
-        </div>
-      </main>
-
-      {/* Bottom Navigation */}
-      <footer className="fixed bottom-4 left-1/2 -translate-x-1/2 z-20">
-        <div className="flex items-center justify-center gap-4 bg-surface/90 backdrop-blur-lg border border-gray-200 rounded-2xl shadow-lg p-2">
-            <button onClick={() => goToChapter(currentChapterIndex - 1)} disabled={currentChapterIndex === 0} className="p-3 disabled:opacity-50"><ChevronLeftIcon className="w-5 h-5"/></button>
-            <span className="font-sans text-sm w-20 text-center">{currentChapterIndex + 1} / {book.chapters.length}</span>
-            <button onClick={() => goToChapter(currentChapterIndex + 1)} disabled={currentChapterIndex === book.chapters.length - 1} className="p-3 disabled:opacity-50"><ChevronRightIcon className="w-5 h-5"/></button>
-        </div>
-      </footer>
-
-      {/* Side Toolbar for settings */}
-      <div className={`fixed top-1/2 -translate-y-1/2 right-4 z-20 flex flex-col gap-2 bg-surface/90 backdrop-blur-lg border border-gray-200 rounded-full shadow-lg p-2 transition-all duration-300 ${isToolbarVisible ? 'translate-x-0 opacity-100' : 'translate-x-full opacity-0'}`}>
-        <div className="relative group">
-            <button className="p-3 hover:bg-gray-100 rounded-full transition-colors">
-                <PaintBrushIcon className="w-5 h-5" />
-            </button>
-            <div className="absolute right-full mr-3 top-1/2 -translate-y-1/2 w-max bg-surface shadow-md rounded-xl p-2 flex items-center gap-2 opacity-0 pointer-events-none group-hover:opacity-100 transition-opacity">
-                <button onClick={() => setTheme('light')} className={`p-2 rounded-full ${theme === 'light' ? 'ring-2 ring-accent' : ''}`}><SunIcon className="w-5 h-5 text-yellow-500"/></button>
-                <button onClick={() => setTheme('sepia')} className={`p-2 rounded-full ${theme === 'sepia' ? 'ring-2 ring-accent' : ''}`}><div className="w-5 h-5 rounded-full bg-[#FBF0D9] border border-[#d3c0a5]"></div></button>
-                <button onClick={() => setTheme('dark')} className={`p-2 rounded-full ${theme === 'dark' ? 'ring-2 ring-accent' : ''}`}><MoonIcon className="w-5 h-5 text-gray-700"/></button>
-            </div>
-        </div>
-        <button onClick={() => setFontSize(s => Math.max(12, s - 1))} className="p-3 hover:bg-gray-100 rounded-full transition-colors text-xs font-bold">A-</button>
-        <button onClick={() => setFontSize(s => Math.min(32, s + 1))} className="p-3 hover:bg-gray-100 rounded-full transition-colors text-lg font-bold">A+</button>
-      </div>
     </div>
   );
 };
+
+export default ReaderPage;

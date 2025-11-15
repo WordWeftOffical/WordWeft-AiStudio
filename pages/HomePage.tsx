@@ -1,141 +1,155 @@
 
-import React, { useState, useEffect } from 'react';
-import type { NavigateTo } from '../types';
-import { sampleBooks, genres } from '../constants';
-import { BookCard } from '../components/BookCard';
-import { Footer } from '../components/Footer';
-import { SearchIcon, XMarkIcon } from '../components/icons/Icons';
+import React, { useEffect, useRef } from 'react';
+import { Link } from 'react-router-dom';
+import Button from '../components/ui/Button';
+import { MOCK_BOOKS, MOCK_GENRES, MOCK_AUTHORS } from '../constants';
+import { SearchIcon } from '../components/Icons';
+import type { Book, Author } from '../types';
 
+const BookCard: React.FC<{ book: Book }> = ({ book }) => (
+  <Link to={`/book/${book.id}`} className="block group w-48 flex-shrink-0">
+    <div className="aspect-[2/3] w-full bg-surface rounded-lg overflow-hidden shadow-light group-hover:shadow-hover transform group-hover:-translate-y-1 transition-all duration-300 ease-[cubic-bezier(0.4,0,0.2,1)]">
+      <img src={book.coverUrl} alt={book.title} className="w-full h-full object-cover" />
+    </div>
+    <div className="mt-s">
+      <h3 className="font-display font-bold text-base text-text-primary truncate">{book.title}</h3>
+      <p className="text-sm text-text-secondary">{book.author.name}</p>
+    </div>
+  </Link>
+);
 
-const HeroCarousel: React.FC<{ navigateTo: NavigateTo }> = ({ navigateTo }) => {
-  const [currentIndex, setCurrentIndex] = useState(0);
-  const carouselBooks = sampleBooks.slice(0, 5);
+const GenreTile: React.FC<{ genre: { name: string, coverUrl: string } }> = ({ genre }) => (
+    <div className="relative rounded-lg overflow-hidden aspect-square p-m flex items-end bg-gray-200 group transition-all duration-300 hover:scale-105">
+        <img src={genre.coverUrl} className="absolute inset-0 w-full h-full object-cover transition-transform duration-300 group-hover:scale-110" alt={genre.name} />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent"></div>
+        <h3 className="relative text-white font-display font-bold text-xl">{genre.name}</h3>
+    </div>
+);
+
+const AuthorCard: React.FC<{ author: Author }> = ({ author }) => (
+    <div className="flex flex-col items-center text-center group">
+        <div className="relative w-24 h-24">
+            <img src={author.avatarUrl} alt={author.name} className="w-full h-full rounded-full object-cover"/>
+            <div className="absolute inset-0 rounded-full bg-primary-accent/20 opacity-0 group-hover:opacity-100 transition-opacity duration-300"></div>
+        </div>
+        <h3 className="mt-m font-display font-semibold text-text-primary">{author.name}</h3>
+        <p className="text-sm text-text-secondary">View Profile</p>
+    </div>
+);
+
+const FloatingBookCovers: React.FC = () => {
+  const coversRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const timer = setInterval(() => {
-      setCurrentIndex((prevIndex) => (prevIndex + 1) % carouselBooks.length);
-    }, 5000);
-    return () => clearInterval(timer);
-  }, [carouselBooks.length]);
-  
-  const getCardStyle = (index: number) => {
-    const offset = (index - currentIndex + carouselBooks.length) % carouselBooks.length;
-    
-    if (offset === 0) { // Active
-      return { transform: 'translateX(0) scale(1)', opacity: 1, zIndex: 3 };
-    }
-    if (offset === 1) { // Next
-      return { transform: 'translateX(50%) scale(0.8)', opacity: 0.7, zIndex: 2 };
-    }
-    if (offset === carouselBooks.length - 1) { // Previous
-      return { transform: 'translateX(-50%) scale(0.8)', opacity: 0.7, zIndex: 2 };
-    }
-    // Hidden
-    return { transform: `translateX(${offset > carouselBooks.length / 2 ? '-100%' : '100%'}) scale(0.6)`, opacity: 0, zIndex: 1 };
-  };
+    const handleMouseMove = (e: MouseEvent) => {
+      if (!coversRef.current) return;
+      const { clientX, clientY } = e;
+      const { innerWidth, innerHeight } = window;
+      const xPercent = (clientX / innerWidth - 0.5) * 2;
+      const yPercent = (clientY / innerHeight - 0.5) * 2;
+
+      coversRef.current.querySelectorAll<HTMLDivElement>('[data-depth]').forEach(el => {
+        const depth = parseFloat(el.dataset.depth || '0');
+        const x = -xPercent * depth * 20;
+        const y = -yPercent * depth * 20;
+        el.style.transform = `translate(${x}px, ${y}px) rotate(${el.dataset.rotate}deg)`;
+      });
+    };
+    window.addEventListener('mousemove', handleMouseMove);
+    return () => window.removeEventListener('mousemove', handleMouseMove);
+  }, []);
+
+  const bookCovers = MOCK_BOOKS.slice(0, 5);
+  const positions = [
+    { top: '10%', left: '60%', rotate: -5, depth: 0.3 },
+    { top: '25%', left: '85%', rotate: 8, depth: 0.6 },
+    { top: '55%', left: '70%', rotate: 3, depth: 0.4 },
+    { top: '70%', left: '90%', rotate: -10, depth: 0.8 },
+    { top: '0%', left: '95%', rotate: 12, depth: 0.5 },
+  ];
 
   return (
-    <div className="relative w-full h-64 md:h-96 flex items-center justify-center perspective-1000">
-      {carouselBooks.map((book, index) => (
-        <div 
-          key={book.id}
-          className="absolute w-40 md:w-64 transition-transform duration-700 ease-in-out"
-          style={getCardStyle(index)}
-          onClick={() => navigateTo({ name: 'book-details', book })}
-        >
-          <img src={book.coverUrl} alt={book.title} className="w-full h-auto object-cover rounded-xl shadow-lifted cursor-pointer" />
+    <div ref={coversRef} className="absolute inset-0 opacity-20 md:opacity-100">
+      {bookCovers.map((book, i) => (
+        <div key={book.id} data-depth={positions[i].depth} data-rotate={positions[i].rotate} style={{ top: positions[i].top, left: positions[i].left }} className="absolute w-32 aspect-[2/3] rounded-md shadow-lg transition-transform duration-300 ease-out">
+          <img src={book.coverUrl} alt={book.title} className="w-full h-full object-cover rounded-md" />
         </div>
       ))}
     </div>
-  );
-};
+  )
+}
 
-
-export const HomePage: React.FC<{ navigateTo: NavigateTo }> = ({ navigateTo }) => {
-  const [searchValue, setSearchValue] = useState("");
-  
+const HomePage: React.FC = () => {
   return (
     <div className="overflow-x-hidden">
       {/* Hero Section */}
-      <section className="relative h-[80vh] md:h-[90vh] min-h-[600px] flex items-center text-white overflow-hidden">
-        <div className="absolute inset-0 bg-animated-gradient animate-gradient-shift"></div>
-        <div className="absolute inset-0 bg-primary/30"></div>
-        <div className="container mx-auto px-6 relative z-10 grid md:grid-cols-2 items-center gap-8">
-          <div className="text-center md:text-left">
-            <h1 className="font-sans text-5xl md:text-7xl font-extrabold leading-tight tracking-tighter mb-4">
-              Discover. Write. Publish.
-            </h1>
-            <p className="text-lg md:text-xl max-w-lg mx-auto md:mx-0 text-gray-200 mb-8">
-              A next-gen platform for readers and storytellers.
+      <section className="relative min-h-screen flex items-center bg-gradient-to-b from-white to-primary-accent/5 dark:from-background dark:to-primary-accent/10">
+        <div className="container mx-auto px-m z-10">
+          <div className="max-w-xl">
+            <h1 className="font-display text-5xl md:text-7xl font-extrabold text-text-primary leading-tight">Read. Write. Grow.</h1>
+            <p className="mt-l text-lg text-text-secondary max-w-lg">
+              Discover captivating stories from a universe of authors, and find the tools to bring your own worlds to life. Your next chapter starts here.
             </p>
-            <div className="flex justify-center md:justify-start space-x-4">
-              <button onClick={() => navigateTo({ name: 'category', genre: null })} className="bg-accent font-sans font-semibold px-8 py-3 rounded-xl hover:bg-purple-700 transition-transform hover:scale-105 duration-300 shadow-lg">Start Reading</button>
-              <button onClick={() => navigateTo({ name: 'writer-dashboard' })} className="bg-surface/20 font-sans font-semibold px-8 py-3 rounded-xl hover:bg-surface/30 transition-transform hover:scale-105 duration-300 shadow-lg">Start Writing</button>
+            <div className="mt-xl flex items-center gap-m">
+              <Button variant="primary" className="px-l py-m text-lg">Start Reading</Button>
+              <Button variant="ghost" className="px-l py-m text-lg">Start Writing</Button>
             </div>
           </div>
-          <div className="hidden md:block">
-            <HeroCarousel navigateTo={navigateTo} />
+        </div>
+        <FloatingBookCovers />
+      </section>
+
+      {/* Search Bar Section */}
+      <section className="py-xxl -mt-16 relative z-20">
+        <div className="container mx-auto px-m">
+          <div className="max-w-2xl mx-auto">
+            <div className="relative">
+              <SearchIcon className="absolute left-6 top-1/2 -translate-y-1/2 w-6 h-6 text-text-muted" />
+              <input 
+                type="text" 
+                placeholder="Search for books, authors, or genres..." 
+                className="w-full h-16 bg-surface rounded-full pl-16 pr-6 font-display text-lg shadow-light focus:shadow-hover focus:ring-2 focus:ring-primary-accent/50 outline-none transition-all duration-300"
+              />
+            </div>
           </div>
         </div>
       </section>
-
-      {/* Search Bar */}
-      <section className="transform -translate-y-1/2 z-20 relative">
-        <div className="container mx-auto px-6">
-          <div className="relative max-w-2xl mx-auto">
-            <SearchIcon className="absolute left-6 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-400" />
-            <input 
-              type="text" 
-              value={searchValue}
-              onChange={(e) => setSearchValue(e.target.value)}
-              placeholder="Search for books, authors, or genres..."
-              className="w-full h-16 pl-14 pr-12 rounded-3xl font-sans text-lg border-none shadow-lifted focus:ring-2 focus:ring-accent focus:shadow-glow transition-all duration-300"
-            />
-            {searchValue && <XMarkIcon onClick={() => setSearchValue("")} className="absolute right-6 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-500 cursor-pointer hover:text-text-rich" />}
-          </div>
-        </div>
-      </section>
-
+      
       {/* Trending Books */}
-      <section className="container mx-auto px-6 mb-24 -mt-8">
-        <h2 className="font-sans text-3xl font-bold text-text-rich mb-6">Trending Books</h2>
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-6">
-          {sampleBooks.slice(0, 6).map(book => (
-            <BookCard key={book.id} book={book} onClick={() => navigateTo({ name: 'book-details', book })} />
-          ))}
+      <section className="py-xxl">
+        <div className="container mx-auto px-m">
+          <h2 className="font-display text-4xl font-bold text-text-primary">Trending Books</h2>
+          <div className="mt-xl">
+            <div className="flex gap-l overflow-x-auto pb-m -mx-m px-m no-scrollbar">
+              {MOCK_BOOKS.map(book => <BookCard key={book.id} book={book} />)}
+            </div>
+          </div>
         </div>
       </section>
 
       {/* Top Genres */}
-      <section className="container mx-auto px-6 mb-24">
-        <h2 className="font-sans text-3xl font-bold text-text-rich mb-6">Top Genres</h2>
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
-          {genres.slice(0, 5).map(genre => (
-            <div key={genre} onClick={() => navigateTo({ name: 'category', genre: genre })} className="relative h-28 rounded-2xl p-4 flex items-end justify-start text-white font-sans font-bold text-xl cursor-pointer overflow-hidden group">
-              <div className="absolute inset-0 bg-primary group-hover:bg-animated-gradient group-hover:animate-gradient-shift transition-all duration-300"></div>
-              <div className="absolute inset-0 bg-black/30"></div>
-              <span className="relative z-10">{genre}</span>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* Author Spotlight */}
-      <section className="bg-white py-24">
-        <div className="container mx-auto px-6">
-          <div className="flex flex-col md:flex-row items-center bg-surface rounded-3xl shadow-soft p-8 md:p-12 gap-8">
-            <img src={sampleBooks[0].author.avatarUrl} alt={sampleBooks[0].author.name} className="w-32 h-32 rounded-full object-cover" />
-            <div className="text-center md:text-left">
-              <p className="font-sans text-sm font-semibold text-accent mb-2">Author Spotlight</p>
-              <h3 className="font-sans text-3xl font-bold text-text-rich mb-2">{sampleBooks[0].author.name}</h3>
-              <p className="max-w-xl mb-4">{sampleBooks[0].author.bio}</p>
-              <button onClick={() => alert('Author profile coming soon!')} className="font-sans font-semibold text-accent hover:underline">View Profile</button>
-            </div>
+      <section className="py-xxl bg-surface dark:bg-black/20">
+          <div className="container mx-auto px-m">
+              <h2 className="font-display text-4xl font-bold text-text-primary text-center">Explore Top Genres</h2>
+              <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-m mt-xl max-w-6xl mx-auto">
+                  {MOCK_GENRES.map(genre => <GenreTile key={genre.name} genre={genre} />)}
+              </div>
           </div>
-        </div>
       </section>
 
-      <Footer />
+      {/* Featured Authors */}
+      <section className="py-xxl">
+          <div className="container mx-auto px-m">
+              <h2 className="font-display text-4xl font-bold text-text-primary text-center">Featured Authors</h2>
+              <div className="grid grid-cols-2 md:grid-cols-4 gap-l mt-xl max-w-4xl mx-auto">
+                  {MOCK_AUTHORS.map(author => <AuthorCard key={author.id} author={author} />)}
+              </div>
+          </div>
+      </section>
+
+      {/* TODO: Add Footer Component */}
     </div>
   );
 };
+
+export default HomePage;

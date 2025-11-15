@@ -1,135 +1,121 @@
+
 import React, { useState } from 'react';
-import type { Book, NavigateTo } from '../types';
-import { sampleBooks } from '../constants';
-import { BookCard } from '../components/BookCard';
-import { Footer } from '../components/Footer';
-// Fix: Removed unused and non-existent icon imports.
-import { ArrowLeftIcon, BookmarkIcon, CheckCircleIcon, LockClosedIcon, StarIcon } from '../components/icons/Icons';
+import { useParams, Link } from 'react-router-dom';
+import { MOCK_BOOKS, MOCK_REVIEWS } from '../constants';
+import Button from '../components/ui/Button';
+import { ChevronDownIcon } from '../components/Icons';
+import type { Chapter } from '../types';
 
-const sampleReviews = [
-  { id: 1, user: { name: 'Alex', avatarUrl: 'https://picsum.photos/seed/user1/50/50' }, rating: 5, comment: 'An absolute masterpiece! The world-building is second to none. I was hooked from the very first chapter and couldn\'t put it down.', sentiment: 'positive' },
-  { id: 2, user: { name: 'Brianna', avatarUrl: 'https://picsum.photos/seed/user2/50/50' }, rating: 4, comment: 'A great read, though the ending felt a bit rushed. Still highly recommend!', sentiment: 'positive' },
-  { id: 3, user: { name: 'Carlos', avatarUrl: 'https://picsum.photos/seed/user3/50/50' }, rating: 3, comment: 'It was okay. The main character was a bit bland for my taste, but the plot had some interesting twists.', sentiment: 'neutral' },
-];
-
-const ChapterItem: React.FC<{ chapter: Book['chapters'][0]; index: number; onRead: () => void; isCompleted: boolean }> = ({ chapter, index, onRead, isCompleted }) => {
+const ChapterItem: React.FC<{ chapter: Chapter, index: number }> = ({ chapter, index }) => {
+    const [isOpen, setIsOpen] = useState(false);
     return (
-        <div className="flex items-center justify-between p-4 border-b border-gray-200 last:border-b-0 group">
-            <div className="flex items-center gap-4">
-                {isCompleted ? <CheckCircleIcon className="w-5 h-5 text-success" /> : <span className="font-sans font-bold text-gray-400 w-5 text-center">{index + 1}</span>}
-                <div>
-                    <h4 className="font-sans font-semibold text-text-rich">{chapter.title}</h4>
-                    <p className="text-xs text-gray-500">{chapter.wordCount.toLocaleString()} words</p>
+        <div className="border-b border-divider">
+            <button onClick={() => setIsOpen(!isOpen)} className="w-full flex justify-between items-center py-m text-left">
+                <div className="flex items-center">
+                    <span className="text-text-muted w-8">{index + 1}.</span>
+                    <span className="font-display font-medium text-text-primary">{chapter.title}</span>
+                </div>
+                <div className="flex items-center gap-m">
+                    <span className="text-sm text-text-muted">{chapter.wordCount.toLocaleString()} words</span>
+                    <ChevronDownIcon className={`w-5 h-5 text-text-muted transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`} />
+                </div>
+            </button>
+            {isOpen && (
+                <div className="pb-m pl-8">
+                    <p className="text-text-secondary mb-m">A short description of the chapter would go here, giving a little teaser.</p>
+                    <Button>Read Chapter</Button>
+                </div>
+            )}
+        </div>
+    )
+};
+
+const BookDetailsPage: React.FC = () => {
+    const { id } = useParams();
+    const book = MOCK_BOOKS.find(b => b.id === id);
+
+    if (!book) {
+        return <div className="text-center py-20">Book not found.</div>;
+    }
+
+    return (
+        <div className="animate-fadeIn">
+            {/* Hero */}
+            <section className="bg-surface dark:bg-black/20">
+                <div className="container mx-auto px-m py-xxl">
+                    <div className="grid md:grid-cols-3 lg:grid-cols-4 gap-xl">
+                        <div className="md:col-span-1 lg:col-span-1">
+                            <img src={book.coverUrl} alt={book.title} className="w-full max-w-xs mx-auto aspect-[2/3] object-cover rounded-lg shadow-lg" />
+                        </div>
+                        <div className="md:col-span-2 lg:col-span-3">
+                            <div className="flex items-center gap-s">
+                                {book.genres.map(g => <span key={g} className="text-sm font-medium text-primary-accent">{g}</span>)}
+                            </div>
+                            <h1 className="font-display text-4xl md:text-5xl font-bold mt-s">{book.title}</h1>
+                            <p className="text-xl text-text-secondary mt-2">by <span className="font-semibold text-text-primary">{book.author.name}</span></p>
+                            
+                            {/* Rating */}
+                            <div className="flex items-center gap-2 mt-m">
+                                <span className="text-lg font-bold text-yellow-500">★ {book.rating.toFixed(1)}</span>
+                                <span className="text-text-muted">/ 5.0</span>
+                            </div>
+                            
+                            <p className="mt-l text-text-secondary text-base leading-relaxed max-w-3xl">{book.summary}</p>
+                            
+                            <div className="flex flex-wrap items-center gap-m mt-xl">
+                                <Link to={`/read/${book.id}`}><Button variant="primary" className="px-xl py-3 text-lg">Start Reading</Button></Link>
+                                <Button variant="secondary" className="px-xl py-3 text-lg">Add to Library</Button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            {/* Content */}
+            <div className="container mx-auto px-m py-xxl grid lg:grid-cols-3 gap-xl">
+                {/* Chapter List */}
+                <div className="lg:col-span-2">
+                    <h2 className="font-display text-3xl font-bold mb-m">Chapters</h2>
+                    <div className="bg-surface rounded-lg shadow-light p-s">
+                        {book.chapters.map((ch, i) => <ChapterItem key={ch.id} chapter={ch} index={i} />)}
+                        {!book.chapters.length && <p className="p-m text-center text-text-muted">Chapters coming soon.</p>}
+                    </div>
+                </div>
+                
+                {/* Author & Reviews */}
+                <div className="lg:col-span-1 flex flex-col gap-xl">
+                     {/* Author Info */}
+                     <div>
+                        <h2 className="font-display text-3xl font-bold mb-m">About the Author</h2>
+                        <div className="bg-surface p-l rounded-lg shadow-light flex flex-col items-center text-center">
+                            <img src={book.author.avatarUrl} alt={book.author.name} className="w-24 h-24 rounded-full object-cover -mt-16 border-4 border-surface" />
+                            <h3 className="font-display text-xl font-bold mt-m">{book.author.name}</h3>
+                            <p className="text-sm text-text-secondary mt-m">{book.author.bio}</p>
+                            <Button variant="ghost" className="mt-l">View Profile</Button>
+                        </div>
+                    </div>
+                    {/* Reviews */}
+                    <div>
+                        <h2 className="font-display text-3xl font-bold mb-m">Reviews</h2>
+                        <div className="flex flex-col gap-m">
+                            {MOCK_REVIEWS.map(review => (
+                                <div key={review.id} className="bg-surface p-m rounded-lg shadow-light">
+                                    <div className="flex items-center gap-m">
+                                        <img src={review.reviewer.avatarUrl} alt={review.reviewer.name} className="w-10 h-10 rounded-full" />
+                                        <div>
+                                            <p className="font-display font-semibold">{review.reviewer.name}</p>
+                                            <p className="text-sm text-yellow-500">{'★'.repeat(review.rating)}{'☆'.repeat(5-review.rating)}</p>
+                                        </div>
+                                    </div>
+                                    <p className="mt-m text-text-secondary">{review.text}</p>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
                 </div>
             </div>
-            {chapter.isReleased ? (
-                <button onClick={onRead} className="font-sans font-semibold text-sm text-accent opacity-0 group-hover:opacity-100 transition-opacity">
-                    {isCompleted ? 'Continue' : 'Start Reading'}
-                </button>
-            ) : (
-                <LockClosedIcon className="w-5 h-5 text-gray-400" />
-            )}
         </div>
     );
 };
 
-
-export const BookDetailsPage: React.FC<{ navigateTo: NavigateTo; book: Book }> = ({ navigateTo, book }) => {
-  const [isBookmarked, setIsBookmarked] = useState(false);
-  const authorBooks = sampleBooks.filter(b => b.author.id === book.author.id && b.id !== book.id);
-
-  return (
-    <div className="bg-white">
-      {/* Sticky Header */}
-      <div className="sticky top-0 z-30 bg-white/80 backdrop-blur-md border-b border-gray-200">
-          <div className="container mx-auto px-4 sm:px-6 h-20 flex items-center justify-between">
-              <button onClick={() => navigateTo({ name: 'category', genre: null })} className="flex items-center gap-2 text-sm font-sans font-medium hover:text-accent transition-colors">
-                  <ArrowLeftIcon className="w-5 h-5" /> Back
-              </button>
-              <div className="flex-1 min-w-0 text-center px-4">
-                  <h2 className="font-sans font-bold text-lg truncate">{book.title}</h2>
-              </div>
-              <button onClick={() => setIsBookmarked(!isBookmarked)}>
-                  <BookmarkIcon className={`w-6 h-6 transition-colors ${isBookmarked ? 'text-accent fill-accent/20' : 'text-gray-400'}`} />
-              </button>
-          </div>
-      </div>
-
-      <div className="container mx-auto px-4 sm:px-6 py-12">
-        {/* Book Summary Section */}
-        <section className="grid md:grid-cols-3 lg:grid-cols-4 gap-8 md:gap-12 mb-16">
-          <div className="md:col-span-1 lg:col-span-1">
-            <img src={book.coverUrl} alt={book.title} className="w-full h-auto rounded-2xl shadow-lifted" />
-          </div>
-          <div className="md:col-span-2 lg:col-span-3">
-            <h1 className="font-sans text-4xl lg:text-5xl font-extrabold text-text-rich leading-tight mb-2">{book.title}</h1>
-            <p className="text-lg text-text-body mb-4">by <span className="font-semibold text-accent cursor-pointer hover:underline">{book.author.name}</span></p>
-            <div className="flex items-center gap-4 mb-4">
-                <div className="flex items-center">
-                    {[...Array(5)].map((_, i) => <StarIcon key={i} className={`w-5 h-5 ${i < Math.round(book.rating) ? 'text-amber-400' : 'text-gray-300'}`} />)}
-                </div>
-                <span className="font-sans font-semibold">{book.rating}</span>
-                <span className="text-gray-500">({book.reviewsCount.toLocaleString()} reviews)</span>
-            </div>
-            <div className="flex flex-wrap gap-2 mb-6">
-              {book.genres.map(g => <span key={g} className="text-sm font-sans font-medium bg-gray-100 text-text-body px-3 py-1 rounded-full">{g}</span>)}
-            </div>
-            <p className="text-base text-text-body max-w-3xl leading-relaxed mb-8">{book.summary}</p>
-            <div className="flex flex-col sm:flex-row gap-4">
-                <button onClick={() => navigateTo({ name: 'reader', book: book, chapterIndex: 0 })} className="w-full sm:w-auto bg-accent text-white font-sans font-semibold px-8 py-3 rounded-xl hover:bg-purple-700 transition-transform hover:scale-105 duration-300 shadow-lg">Read from Start</button>
-                <button className="w-full sm:w-auto bg-gray-100 text-text-rich font-sans font-semibold px-8 py-3 rounded-xl hover:bg-gray-200 transition-colors">Add to Library</button>
-            </div>
-          </div>
-        </section>
-
-        {/* Chapter List */}
-        <section className="max-w-4xl mx-auto mb-16">
-          <h3 className="font-sans text-2xl font-bold text-text-rich mb-4">Chapters</h3>
-          <div className="bg-surface rounded-2xl border border-gray-200/80 overflow-hidden">
-            {book.chapters.map((chapter, i) => (
-                <ChapterItem key={chapter.id} chapter={chapter} index={i} isCompleted={i < 2} onRead={() => navigateTo({ name: 'reader', book: book, chapterIndex: i })} />
-            ))}
-          </div>
-        </section>
-
-        {/* Reviews Section */}
-        <section className="max-w-4xl mx-auto mb-16">
-          <h3 className="font-sans text-2xl font-bold text-text-rich mb-4">Reviews</h3>
-          <div className="space-y-6">
-            {sampleReviews.map(review => (
-                <div key={review.id} className="bg-surface p-6 rounded-2xl border border-gray-200/80">
-                    <div className="flex items-start gap-4">
-                        <img src={review.user.avatarUrl} alt={review.user.name} className="w-12 h-12 rounded-full"/>
-                        <div>
-                            <div className="flex items-center gap-4 mb-1">
-                                <h4 className="font-sans font-semibold text-text-rich">{review.user.name}</h4>
-                                <div className="flex items-center">
-                                    {[...Array(5)].map((_, i) => <StarIcon key={i} className={`w-4 h-4 ${i < review.rating ? 'text-amber-400' : 'text-gray-300'}`} />)}
-                                </div>
-                            </div>
-                             <p className="text-text-body">{review.comment}</p>
-                        </div>
-                    </div>
-                </div>
-            ))}
-            <button className="w-full text-center font-sans font-semibold text-accent py-3 rounded-xl hover:bg-accent/10 transition-colors">Show all reviews</button>
-          </div>
-        </section>
-
-        {/* Author Bio */}
-        {authorBooks.length > 0 && (
-        <section className="max-w-6xl mx-auto">
-            <h3 className="font-sans text-2xl font-bold text-text-rich mb-4">More from {book.author.name}</h3>
-             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-6">
-                {authorBooks.map(b => (
-                    <BookCard key={b.id} book={b} onClick={() => navigateTo({ name: 'book-details', book: b })} />
-                ))}
-            </div>
-        </section>
-        )}
-      </div>
-
-      <Footer />
-    </div>
-  );
-};
+export default BookDetailsPage;
