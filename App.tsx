@@ -1,83 +1,46 @@
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useMemo, useEffect } from 'react';
+import { HashRouter, Routes, Route } from 'react-router-dom';
+import HomePage from './pages/HomePage';
+import GenrePage from './pages/GenrePage';
+import BookDetailsPage from './pages/BookDetailsPage';
+import ReaderPage from './pages/ReaderPage';
+import WriterDashboard from './pages/WriterDashboard';
+import { Navbar, BottomNav } from './components/Navigation';
+import type { Theme } from './types';
 
-import { Navbar } from './components/Navbar';
-import { HomePage } from './pages/HomePage';
-import { CategoryPage } from './pages/CategoryPage';
-import { BookDetailsPage } from './pages/BookDetailsPage';
-import { ReaderPage } from './pages/ReaderPage';
-import { WriterDashboardPage } from './pages/WriterDashboardPage';
-import type { Book } from './types';
-import { sampleBooks } from './constants';
-
-export type Page = 
-  | { name: 'home' }
-  | { name: 'category'; genre: string | null }
-  | { name: 'book-details'; book: Book }
-  | { name: 'reader'; book: Book; chapterIndex: number }
-  | { name: 'writer-dashboard' };
+export const ThemeContext = React.createContext<{ theme: Theme; setTheme: (theme: Theme) => void } | null>(null);
 
 const App: React.FC = () => {
-  const [page, setPage] = useState<Page>({ name: 'home' });
+  const [theme, setTheme] = useState<Theme>('light');
 
-  const navigateTo = (newPage: Page) => {
-    window.scrollTo(0, 0);
-    setPage(newPage);
-  };
-  
-  // On initial load, if there's a hash, try to navigate. This is a simple router.
   useEffect(() => {
-    const handleHashChange = () => {
-      const hash = window.location.hash.replace('#/', '');
-      if (hash.startsWith('book/')) {
-        const bookId = parseInt(hash.split('/')[1], 10);
-        const book = sampleBooks.find(b => b.id === bookId);
-        if (book) {
-          navigateTo({ name: 'book-details', book });
-        }
-      } else if (hash.startsWith('category')) {
-        navigateTo({ name: 'category', genre: null });
-      } else if (hash.startsWith('write')) {
-        navigateTo({ name: 'writer-dashboard' });
-      } else {
-        navigateTo({ name: 'home' });
-      }
-    };
+    const root = window.document.documentElement;
+    root.classList.remove('light', 'dark', 'sepia');
+    root.classList.add(theme);
+  }, [theme]);
 
-    window.addEventListener('hashchange', handleHashChange);
-    handleHashChange(); // Initial check
-
-    return () => window.removeEventListener('hashchange', handleHashChange);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-
-  const renderPage = () => {
-    switch (page.name) {
-      case 'home':
-        return <HomePage navigateTo={navigateTo} />;
-      case 'category':
-        return <CategoryPage navigateTo={navigateTo} genre={page.genre} />;
-      case 'book-details':
-        return <BookDetailsPage navigateTo={navigateTo} book={page.book} />;
-      case 'reader':
-        return <ReaderPage navigateTo={navigateTo} book={page.book} chapterIndex={page.chapterIndex} />;
-      case 'writer-dashboard':
-        return <WriterDashboardPage navigateTo={navigateTo} />;
-      default:
-        return <HomePage navigateTo={navigateTo} />;
-    }
-  };
-  
-  const showNavbar = page.name !== 'reader';
+  const themeValue = useMemo(() => ({ theme, setTheme }), [theme]);
 
   return (
-    <div className="min-h-screen bg-background text-text-body selection:bg-accent/20">
-      {showNavbar && <Navbar navigateTo={navigateTo} />}
-      <main className={showNavbar ? "pt-20" : ""}>
-        {renderPage()}
-      </main>
-    </div>
+    <ThemeContext.Provider value={themeValue}>
+      <HashRouter>
+        <div className="min-h-screen bg-background text-text-primary font-body">
+          <Navbar />
+          <main className="pt-[72px] pb-16 md:pb-0">
+            <Routes>
+              <Route path="/" element={<HomePage />} />
+              <Route path="/genres" element={<GenrePage />} />
+              <Route path="/book/:id" element={<BookDetailsPage />} />
+              <Route path="/read/:id" element={<ReaderPage />} />
+              <Route path="/write/*" element={<WriterDashboard />} />
+              {/* Add other routes for library, profile etc. */}
+            </Routes>
+          </main>
+          <BottomNav />
+        </div>
+      </HashRouter>
+    </ThemeContext.Provider>
   );
 };
 

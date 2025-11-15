@@ -1,44 +1,39 @@
 
-import type { Page } from './App';
+export interface Book {
+  id: string;
+  title: string;
+  author: Author;
+  coverUrl: string;
+  rating: number;
+  genres: string[];
+  summary: string;
+  chapters: Chapter[];
+}
 
 export interface Author {
-  id: number;
+  id: string;
   name: string;
   avatarUrl: string;
   bio: string;
 }
 
+export interface Chapter {
+  id: string;
+  title: string;
+  wordCount: number;
+  content: string; // Simplified content for now
+  released: boolean;
+}
+
 export interface Review {
-  id: number;
-  user: {
+  id: string;
+  reviewer: {
     name: string;
     avatarUrl: string;
   };
   rating: number;
-  comment: string;
-  sentiment: 'positive' | 'neutral' | 'negative';
+  text: string;
+  timestamp: string;
 }
 
-export interface Chapter {
-  id: number;
-  title: string;
-  wordCount: number;
-  content: string; // This would be more complex (e.g., structured JSON) in a real app
-  isReleased: boolean;
-}
-
-export interface Book {
-  id: number;
-  title: string;
-  author: Author;
-  coverUrl: string;
-  rating: number;
-  reviewsCount: number;
-  genres: string[];
-  tags: string[];
-  summary: string;
-  chapters: Chapter[];
-  status: 'Completed' | 'Ongoing';
-}
-
-export type NavigateTo = (page: Page) => void;
+export type Theme = 'light' | 'dark' | 'sepia';
